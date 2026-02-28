@@ -1,3 +1,5 @@
+from .models import Course, Enrollment, Question, Choice, Submission
+from django.shortcuts import redirect, render, get_object_or_404
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
 # <HINT> Import any new Models here
@@ -111,6 +113,32 @@ def enroll(request, course_id):
          # Add each selected choice object to the submission object
          # Redirect to show_exam_result with the submission id
 #def submit(request, course_id):
+def submit(request, course_id):
+
+    course = get_object_or_404(Course, pk=course_id)
+
+    enrollment = Enrollment.objects.get(
+        user=request.user,
+        course=course
+    )
+
+    submission = Submission.objects.create(
+        enrollment=enrollment
+    )
+
+    selected_choices = request.POST.getlist('choice')
+
+    for choice_id in selected_choices:
+
+        choice = Choice.objects.get(pk=int(choice_id))
+
+        submission.choices.add(choice)
+
+    return redirect(
+        'onlinecourse:show_exam_result',
+        course_id=course.id,
+        submission_id=submission.id
+    )
 
 
 # An example method to collect the selected choices from the exam form from the request object
@@ -131,6 +159,39 @@ def extract_answers(request):
         # For each selected choice, check if it is a correct answer or not
         # Calculate the total score
 #def show_exam_result(request, course_id, submission_id):
+def show_exam_result(request, course_id, submission_id):
+
+    course = get_object_or_404(Course, pk=course_id)
+
+    submission = get_object_or_404(
+        Submission,
+        pk=submission_id
+    )
+
+    choices = submission.choices.all()
+
+    selected_ids = [choice.id for choice in choices]
+
+    total_score = 0
+
+    for question in course.question_set.all():
+
+        if question.is_get_score(selected_ids):
+
+            total_score += question.grade
+
+    context = {
+        'course': course,
+        'submission': submission,
+        'choices': choices,
+        'score': total_score
+    }
+
+    return render(
+        request,
+        'onlinecourse/exam_result_bootstrap.html',
+        context
+    )
 
 
 
