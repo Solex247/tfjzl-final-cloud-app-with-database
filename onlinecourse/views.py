@@ -1,11 +1,7 @@
-from .models import Course, Enrollment, Question, Choice, Submission
 from django.shortcuts import redirect, render, get_object_or_404
-from django.shortcuts import render
 from django.http import HttpResponseRedirect
-# <HINT> Import any new Models here
-from .models import Course, Enrollment
+from .models import Course, Enrollment, Choice, Submission
 from django.contrib.auth.models import User
-from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
 from django.views import generic
 from django.contrib.auth import login, logout, authenticate
@@ -88,7 +84,7 @@ class CourseListView(generic.ListView):
 
 class CourseDetailView(generic.DetailView):
     model = Course
-    template_name = 'onlinecourse/course_detail_bootstrap.html'
+    template_name = 'onlinecourse/course_details_bootstrap.html'
 
 
 def enroll(request, course_id):
@@ -114,26 +110,16 @@ def enroll(request, course_id):
          # Redirect to show_exam_result with the submission id
 #def submit(request, course_id):
 def submit(request, course_id):
-
     course = get_object_or_404(Course, pk=course_id)
-
-    enrollment = Enrollment.objects.get(
+    enrollment = get_object_or_404(
+        Enrollment,
         user=request.user,
         course=course
     )
-
-    submission = Submission.objects.create(
-        enrollment=enrollment
-    )
-
+    submission = Submission.objects.create(enrollment=enrollment)
     selected_choices = request.POST.getlist('choice')
-
     for choice_id in selected_choices:
-
-        choice = Choice.objects.get(pk=int(choice_id))
-
-        submission.choices.add(choice)
-
+        submission.choices.add(get_object_or_404(Choice, pk=int(choice_id)))
     return redirect(
         'onlinecourse:show_exam_result',
         course_id=course.id,
@@ -160,33 +146,22 @@ def extract_answers(request):
         # Calculate the total score
 #def show_exam_result(request, course_id, submission_id):
 def show_exam_result(request, course_id, submission_id):
-
     course = get_object_or_404(Course, pk=course_id)
-
     submission = get_object_or_404(
         Submission,
         pk=submission_id
     )
-
-    choices = submission.choices.all()
-
-    selected_ids = [choice.id for choice in choices]
-
+    selected_ids = [choice.id for choice in submission.choices.all()]
     total_score = 0
-
     for question in course.question_set.all():
-
         if question.is_get_score(selected_ids):
-
             total_score += question.grade
-
     context = {
         'course': course,
         'submission': submission,
-        'choices': choices,
-        'score': total_score
+        'selected_ids': selected_ids,
+        'grade': total_score
     }
-
     return render(
         request,
         'onlinecourse/exam_result_bootstrap.html',

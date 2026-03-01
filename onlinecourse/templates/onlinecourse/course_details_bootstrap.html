@@ -21,46 +21,6 @@
         </div>
         <ul class="nav navbar-nav navbar-right">
           {% if user.is_authenticated %}
-
-          <form
-            action="{% url 'onlinecourse:submit' course.id %}"
-            method="post"
-          >
-            {% csrf_token %} {% for question in course.question_set.all %}
-
-            <div class="card mt-3">
-              <div class="card-header">
-                Question {{ forloop.counter }}: {{ question.question_text }}
-              </div>
-
-              <div class="card-body">
-                {% for choice in question.choice_set.all %}
-
-                <div class="form-check">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    name="choice"
-                    value="{{ choice.id }}"
-                  />
-
-                  <label class="form-check-label">
-                    {{ choice.choice_text }}
-                  </label>
-                </div>
-
-                {% endfor %}
-              </div>
-            </div>
-
-            {% endfor %}
-
-            <button class="btn btn-success mt-3" type="submit">
-              Submit Exam
-            </button>
-          </form>
-
-          {% endif %}
           <li>
             <a class="btn btn-link" href="#"
               >{{ user.first_name }}({{ user.username }})</a
@@ -117,7 +77,32 @@
         </div>
         {% endfor %}
       </div>
-      <!-- Course detail template changes go here -->
+      {% if user.is_authenticated %}
+      <form action="{% url 'onlinecourse:submit' course.id %}" method="post">
+        {% csrf_token %}
+        {% for question in course.question_set.all %}
+        <div class="card mt-3">
+          <div class="card-header">
+            Question {{ forloop.counter }}: {{ question.content }}
+          </div>
+          <div class="card-body">
+            {% for choice in question.choice_set.all %}
+            <div class="form-check">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="choice"
+                value="{{ choice.id }}"
+              />
+              <label class="form-check-label">{{ choice.content }}</label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <button class="btn btn-success mt-3" type="submit">Submit Exam</button>
+      </form>
+      {% endif %}
     </div>
   </body>
 </html>
